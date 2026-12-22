@@ -17,8 +17,17 @@ jobs:
       - name: Espelhar apenas o diretório público verificado
         run: |
           mkdir -p public
-          curl -fsSL --retry 2 --max-time 45 'https://baxinski.github.io/baxinski-mapa-agencias-rs/' -o public/index.html
-          grep -Fq '<title>Mapa de Agências RS · Diretório público</title>' public/index.html
+          # Give the source Pages deployment time to propagate before validating the mirror.
+          for attempt in {1..12}; do
+            curl -fsSL --retry 2 --max-time 45 'https://baxinski.github.io/baxinski-mapa-agencias-rs/' -o public/index.html
+            if grep -Fq '<title>Mapa de Agências RS</title>' public/index.html; then
+              break
+            fi
+            sleep 15
+          done
+          grep -Fq '<title>Mapa de Agências RS</title>' public/index.html
+          grep -Fq '<meta name="description" content="Mapa de agências de intercâmbio e turismo do Rio Grande do Sul.">' public/index.html
+          ! grep -Fiq 'diretório público' public/index.html
           grep -Eq 'Cadastur, [1-4]º trimestre de 20[0-9]{2}' public/index.html
           touch public/.nojekyll
       - uses: actions/configure-pages@v5
